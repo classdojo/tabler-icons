@@ -1,0 +1,72 @@
+name: Publish icons-react to npm
+
+# Publishes packages/icons-react (the npm package `tabler-icons-react-esm`) to
+# npmjs with build provenance via npm "trusted publishing" (OIDC) — no long-lived
+# NPM_TOKEN secret required.
+#
+# WHY THE pnpm pack -> npm publish DANCE:
+#   pnpm publish does not (yet) support OIDC trusted publishing (pnpm/pnpm#9812).
+#   So we PACK with pnpm — which substitutes the `catalog:` / `workspace:`
+#   protocol versions into the tarball's package.json — and then PUBLISH the
+#   tarball with the npm CLI, which performs the OIDC token exchange and
+#   generates provenance. Publishing a prebuilt tarball also skips lifecycle
+#   scripts, so `prepublishOnly` does not re-run here (we already built above).
+#
+# ONE-TIME SETUP — see packages/icons-react/PUBLISHING.md. In short:
+#   1. Publish the package once manually so it exists on npmjs.
+#   2. On npmjs.com, in the package's settings, add a Trusted Publisher:
+#        Organization or user: classdojo
+#        Repository:           tabler-icons
+#        Workflow filename:    publish-react.yml
+#        Environment:          (leave blank unless you enable `environment:` below)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dist-tag:
+        description: npm dist-tag to publish under
+        required: false
+        default: latest
+
+permissions:
+  contents: read
+  id-token: write # required for OIDC trusted publishing + provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Optional: gate behind a protected GitHub environment for manual approval.
+    # If you set this, also add the same Environment name in the npm Trusted
+    # Publisher configuration.
+    # environment: npm-publish
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4 # version comes from the root package.json "packageManager"
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24 # trusted publishing needs Node >= 22.14; 24 also bundles npm 11.x
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Ensure npm >= 11.5.1 (required for trusted publishing)
+        run: npm install -g npm@latest
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (full icon set)
+        run: pnpm --filter tabler-icons-react-esm build
+
+      - name: Verify package types resolution (attw)
+        run: pnpm --filter tabler-icons-react-esm run imports-check
+
+      - name: Pack the package with pnpm
+        working-directory: packages/icons-react
+        run: pnpm pack --pack-destination "$RUNNER_TEMP"
+
+      - name: Publish to npm with provenance (OIDC)
+        run: npm publish "$RUNNER_TEMP"/tabler-icons-react-esm-*.tgz --provenance --access public --tag "${{ inputs.dist-tag }}"

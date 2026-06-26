@@ -6,11 +6,11 @@
   "description": "Tree-shakeable React build of the free MIT-licensed Tabler SVG icons, with per-icon deep imports and dynamic import support.",
   "homepage": "https://tabler.io/icons",
   "bugs": {
-    "url": "https://github.com/tabler/tabler-icons/issues"
+    "url": "https://github.com/classdojo/tabler-icons/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tabler/tabler-icons.git",
+    "url": "git+https://github.com/classdojo/tabler-icons.git",
     "directory": "packages/icons-react"
   },
   "publishConfig": {
@@ -89,7 +89,8 @@
     "clean": "find dist -mindepth 1 -delete 2>/dev/null; rm -rf dist && find . ! -name '.gitkeep' -path '*/src/icons/*' -exec rm -rf {} +",
     "test": "vitest run --typecheck",
     "typecheck": "tsc",
-    "imports-check": "attw $(npm pack)"
+    "imports-check": "attw $(npm pack)",
+    "prepublishOnly": "pnpm run build && pnpm run imports-check"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.4",
