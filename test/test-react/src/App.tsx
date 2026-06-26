@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import './App.css'
-import { IconAd, IconAdOff, IconAdFilled } from '@tabler/icons-react';
+import { IconAd, IconAdOff, IconAdFilled } from 'tabler-icons-react-esm';
 
 function App() {
   const [active, setActive] = useState(false)

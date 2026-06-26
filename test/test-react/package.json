@@ -10,7 +10,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@tabler/icons-react": "workspace:*",
+    "tabler-icons-react-esm": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
